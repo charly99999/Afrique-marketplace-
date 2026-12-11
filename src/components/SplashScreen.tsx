@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import officialLogoImg from '../assets/images/logo_afrique_business_1792378287169.jpg';
+import { officialLogoImg } from '../lib/logo';
 
 interface SplashScreenProps {
   onFinish: () => void;

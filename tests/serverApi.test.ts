@@ -28,13 +28,13 @@ after(async () => {
   }
 });
 
-test('GET /healthz & GET /api/app-version expose unified v3.1.0 metadata', async () => {
+test('GET /healthz & GET /api/app-version expose unified v3.2.0 metadata', async () => {
   const healthRes = await fetch(`${baseUrl}/healthz`);
   assert.equal(healthRes.status, 200);
   const healthJson = (await healthRes.json()) as any;
   assert.equal(healthJson.status, 'ok');
   assert.equal(healthJson.service, 'afrique-business');
-  assert.equal(healthJson.version, '3.1.0');
+  assert.equal(healthJson.version, '3.2.0');
   assert.ok(typeof healthJson.region === 'string' && healthJson.region.length > 0);
 
   const apiHealthRes = await fetch(`${baseUrl}/api/health`);
@@ -47,7 +47,7 @@ test('GET /healthz & GET /api/app-version expose unified v3.1.0 metadata', async
   assert.equal(verRes.status, 200);
   const verJson = (await verRes.json()) as any;
   assert.equal(verJson.success, true);
-  assert.equal(verJson.version, '3.1.0');
+  assert.equal(verJson.version, '3.2.0');
 });
 
 test('Unknown /api/* routes and malformed JSON bodies return JSON instead of HTML', async () => {

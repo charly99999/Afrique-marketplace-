@@ -8,6 +8,7 @@ import {
   Search, Grid, ShieldCheck, ArrowUpDown, Package
 } from 'lucide-react';
 import { SafeImage } from './SafeImage';
+import { ListingSkeletons } from './ListingSkeletons';
 
 interface ExploreViewProps {
   listings: Listing[];
@@ -15,6 +16,7 @@ interface ExploreViewProps {
   viewerCurrency: string;
   searchQuery?: string;
   dataSaver?: boolean;
+  isLoading?: boolean;
   onSelectListing: (listing: Listing) => void;
   onQuickSell: () => void;
 }
@@ -25,6 +27,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
   viewerCurrency,
   searchQuery: externalSearchQuery = '',
   dataSaver = false,
+  isLoading = false,
   onSelectListing,
   onQuickSell,
 }) => {
@@ -178,12 +181,17 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
       </div>
 
       {/* Results Count */}
-      <div className="mb-3 text-xs font-semibold text-[#596273]">
-        <span>{filtered.length} annonce(s) trouvée(s)</span>
-      </div>
+      {!isLoading && (
+        <div className="mb-3 text-xs font-semibold text-[#596273]" aria-live="polite">
+          <span className="text-[#172033] font-black tabular-nums">{filtered.length}</span>{' '}
+          <span>{filtered.length > 1 ? 'annonces trouvées' : 'annonce trouvée'}</span>
+        </div>
+      )}
 
       {/* Listings Grid */}
-      {filtered.length === 0 ? (
+      {isLoading && listings.length === 0 ? (
+        <ListingSkeletons />
+      ) : filtered.length === 0 ? (
         <div className="p-12 rounded-2xl bg-white border border-[#E5E8EF] text-center space-y-3 shadow-xs">
           <Package className="w-10 h-10 text-[#596273] mx-auto opacity-50" />
           <h4 className="text-sm font-bold text-[#172033]">Aucun article ne correspond à votre recherche</h4>

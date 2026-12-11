@@ -8,7 +8,7 @@ import {
   X, Lock, Phone, Mail, User, CheckCircle2, AlertCircle, 
   ShieldCheck, Smartphone, RefreshCw, KeyRound
 } from 'lucide-react';
-import officialLogoImg from '../assets/images/logo_afrique_business_1792378287169.jpg';
+import { officialLogoImg } from '../lib/logo';
 import { safeFetchJson } from '../lib/apiClient';
 import {
   verifyClientLogin,

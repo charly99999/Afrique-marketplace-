@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { appConfirm, appToast } from '../lib/feedback';
 import { SafeImage, SafeAvatar } from './SafeImage';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface ProfileViewProps {
   currentUser: {
@@ -139,6 +140,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         >
           Se connecter / S'inscrire
         </button>
+        <div className="pt-6 text-left">
+          <PWAInstallButton variant="section" />
+        </div>
       </div>
     );
   }
@@ -158,6 +162,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const activeCount = userListings.filter((l) => l.status === 'active').length;
   const soldCount = userListings.filter((l) => l.status === 'sold').length;
   const favoritesCount = favoriteListings.length;
+  // Total des vues des annonces du vendeur (0 tant que la colonne Supabase
+  // `views` n'est pas créée : l'affichage reste propre dans les deux cas).
+  const totalViews = userListings.reduce(
+    (sum, l: any) => sum + (typeof l.views === 'number' ? l.views : 0),
+    0
+  );
 
   const filteredListings = userListings.filter((l) => {
     if (filterStatus === 'all') return true;
@@ -236,7 +246,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         )}
 
         {/* Real Dynamic Stats Grid */}
-        <div className="grid grid-cols-4 gap-2 mt-4 pt-3.5 border-t border-[#E5E8EF] text-center">
+        <div className="grid grid-cols-5 gap-2 mt-4 pt-3.5 border-t border-[#E5E8EF] text-center">
           <div className="p-2 rounded-xl bg-[#F8F9FC] border border-[#E5E8EF]">
             <span className="text-sm font-black text-[#172033] block tabular-nums">{totalListings}</span>
             <span className="text-[10px] text-[#596273] font-medium">Total</span>
@@ -255,6 +265,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           <div className="p-2 rounded-xl bg-[#F8F9FC] border border-[#E5E8EF]">
             <span className="text-sm font-black text-rose-600 block tabular-nums">{favoritesCount}</span>
             <span className="text-[10px] text-[#596273] font-medium">Favoris</span>
+          </div>
+
+          <div className="p-2 rounded-xl bg-[#F8F9FC] border border-[#E5E8EF]">
+            <span className="text-sm font-black text-[#172033] block tabular-nums">{totalViews.toLocaleString('fr-FR')}</span>
+            <span className="text-[10px] text-[#596273] font-medium">Vues</span>
           </div>
         </div>
       </div>
@@ -544,6 +559,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </a>
         </div>
       </div>
+
+      {/* Télécharger l'application (Android / iPhone / iPad) */}
+      <PWAInstallButton variant="section" />
     </div>
   );
 };

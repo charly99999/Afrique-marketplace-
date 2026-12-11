@@ -62,6 +62,7 @@ export default function App() {
 
   // Real Listings Store
   const [listings, setListings] = useState<Listing[]>([]);
+  const [listingsLoading, setListingsLoading] = useState(true);
   const [listingsError, setListingsError] = useState<string | null>(null);
   const [notifications, setNotifications] = useState<AppNotification[]>(getStoredNotifications());
   const [unreadMessagesTotal, setUnreadMessagesTotal] = useState(0);
@@ -210,6 +211,7 @@ export default function App() {
   // Load real listings on mount and when country changes
   const loadListings = async () => {
     setListingsError(null);
+    setListingsLoading(true);
     try {
       const data = await fetchListings({
         country: scopeAllAfrica ? 'ALL' : currentCountry,
@@ -230,6 +232,7 @@ export default function App() {
         contact_phone: l.contact_phone || undefined,
         whatsapp_phone: l.whatsapp_phone || undefined,
         status: l.status,
+        viewsCount: typeof l.views === 'number' ? l.views : undefined,
         createdAt: l.created_at,
         edited_at: l.edited_at,
         seller: {
@@ -269,6 +272,21 @@ export default function App() {
     } catch (err: any) {
       console.error('loadListings error:', err);
       setListingsError(err?.message || 'Impossible de charger les annonces. Vérifiez votre connexion.');
+    } finally {
+      setListingsLoading(false);
+    }
+  };
+
+  // Ouvre une fiche annonce et synchronise l'URL (?annonce=<id>) pour le partage
+  const openListing = (listing: Listing) => {
+    setSelectedListing(listing);
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('annonce', listing.id);
+      url.hash = '';
+      window.history.replaceState(null, '', url.pathname + url.search);
+    } catch {
+      /* URL non modifiable : la fiche s'ouvre quand même */
     }
   };
 
@@ -299,10 +317,16 @@ export default function App() {
           targetId = hashAdMatch[1];
         }
 
-        // Check query param
+        // Check query param (?annonce=<id> est le format officiel de partage)
         if (!targetId && search) {
           const params = new URLSearchParams(search);
-          targetId = params.get('ad') || params.get('listing');
+          targetId = params.get('annonce') || params.get('ad') || params.get('listing');
+        }
+
+        // Check path: /annonce/<id>
+        if (!targetId) {
+          const pathMatch = window.location.pathname.match(/^\/annonce\/([a-zA-Z0-9_\-]+)/);
+          if (pathMatch) targetId = pathMatch[1];
         }
 
         if (!targetId) return;
@@ -348,6 +372,7 @@ export default function App() {
           contact_phone: data.contact_phone || undefined,
           whatsapp_phone: data.whatsapp_phone || undefined,
           status: data.status || 'active',
+          viewsCount: typeof data.views === 'number' ? data.views : undefined,
           createdAt: data.created_at,
           edited_at: data.edited_at,
           seller: {
@@ -677,8 +702,9 @@ export default function App() {
               dataSaver={dataSaver}
               searchQuery={searchQuery}
               listingsError={listingsError}
+              isLoading={listingsLoading}
               onRetryLoad={loadListings}
-              onSelectListing={(l) => setSelectedListing(l)}
+              onSelectListing={openListing}
               onQuickSell={() => {
                 if (!currentUser) {
                   setAuthDefaultMode('REGISTER');
@@ -697,7 +723,8 @@ export default function App() {
               viewerCurrency={viewerCurrency}
               searchQuery={searchQuery}
               dataSaver={dataSaver}
-              onSelectListing={(l) => setSelectedListing(l)}
+              isLoading={listingsLoading}
+              onSelectListing={openListing}
               onQuickSell={() => {
                 if (!currentUser) {
                   setAuthDefaultMode('REGISTER');
@@ -752,7 +779,7 @@ export default function App() {
                 setAuthDefaultMode('LOGIN');
                 setShowAuthModal(true);
               }}
-              onSelectListing={(l) => setSelectedListing(l)}
+              onSelectListing={openListing}
             />
           ) : null}
         </main>
@@ -796,6 +823,10 @@ export default function App() {
           setSelectedListing(null);
           const url = new URL(window.location.href);
           let changed = false;
+          if (url.searchParams.has('annonce')) {
+            url.searchParams.delete('annonce');
+            changed = true;
+          }
           if (url.searchParams.has('ad')) {
             url.searchParams.delete('ad');
             changed = true;

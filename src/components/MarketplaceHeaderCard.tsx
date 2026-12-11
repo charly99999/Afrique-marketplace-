@@ -3,7 +3,7 @@ import { CountryCode } from '../types';
 import { AFRICAN_COUNTRIES } from '../data/countries';
 import { CATEGORIES_LIST, CategoryGoldIcon, CategoryKey } from '../data/categories';
 import { Plus, Search, Grid } from 'lucide-react';
-import officialLogoImg from '../assets/images/logo_afrique_business_1792378287169.jpg';
+import { officialLogoImg } from '../lib/logo';
 
 interface MarketplaceHeaderCardProps {
   currentCountry: CountryCode;

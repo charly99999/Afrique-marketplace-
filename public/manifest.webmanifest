@@ -1,35 +1,70 @@
 {
-  "id": "/",
-  "name": "Afrique Business",
-  "short_name": "AfriqueBiz",
-  "description": "Tout l'Afrique, un seul marché",
-  "start_url": "/",
-  "scope": "/",
-  "display": "standalone",
-  "orientation": "portrait",
-  "lang": "fr",
+  "background_color": "#0A0A0C",
+  "categories": [
+    "shopping",
+    "business"
+  ],
+  "description": "Tout l'Afrique, un seul marché. Achetez et vendez facilement des véhicules, biens immobiliers, smartphones et services partout en Afrique.",
   "dir": "ltr",
-  "background_color": "#F8F9FC",
-  "theme_color": "#FFFFFF",
-  "categories": ["shopping", "business"],
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
   "icons": [
     {
-      "src": "/pwa-192x192.png",
+      "purpose": "any",
       "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
+      "src": "/pwa-192x192.png",
+      "type": "image/png"
     },
     {
+      "purpose": "any",
+      "sizes": "512x512",
       "src": "/pwa-512x512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
+      "type": "image/png"
     },
     {
-      "src": "/pwa-maskable-512x512.png",
+      "purpose": "maskable",
       "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
+      "src": "/pwa-maskable-512x512.png",
+      "type": "image/png"
     }
-  ]
+  ],
+  "id": "/",
+  "lang": "fr",
+  "name": "Afrique Business",
+  "orientation": "portrait",
+  "scope": "/",
+  "short_name": "AfriqueBiz",
+  "shortcuts": [
+    {
+      "description": "Publier une annonce gratuitement en 60 secondes",
+      "icons": [
+        {
+          "sizes": "192x192",
+          "src": "/pwa-192x192.png",
+          "type": "image/png"
+        }
+      ],
+      "name": "Déposer une annonce",
+      "short_name": "Publier",
+      "url": "/?source=pwa-shortcut-publish"
+    },
+    {
+      "description": "Parcourir les annonces Afrique Business",
+      "icons": [
+        {
+          "sizes": "192x192",
+          "src": "/pwa-192x192.png",
+          "type": "image/png"
+        }
+      ],
+      "name": "Voir les annonces",
+      "short_name": "Annonces",
+      "url": "/?source=pwa-shortcut-feed"
+    }
+  ],
+  "start_url": "/",
+  "theme_color": "#172033"
 }

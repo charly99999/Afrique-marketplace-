@@ -8,9 +8,10 @@ import {
   Search, ShieldCheck, Share2, MapPin, Plus, 
   Package, Grid, ArrowUpDown, Phone, AlertTriangle, RefreshCw, Zap
 } from 'lucide-react';
-import officialLogoImg from '../assets/images/logo_afrique_business_1792378287169.jpg';
+import { officialLogoImg } from '../lib/logo';
 import { PWAInstallButton } from './PWAInstallButton';
 import { SafeImage } from './SafeImage';
+import { ListingSkeletons } from './ListingSkeletons';
 
 interface FeedViewProps {
   listings: Listing[];
@@ -20,6 +21,7 @@ interface FeedViewProps {
   dataSaver: boolean;
   searchQuery?: string;
   listingsError?: string | null;
+  isLoading?: boolean;
   onRetryLoad?: () => void;
   onSelectListing: (listing: Listing) => void;
   onQuickSell: () => void;
@@ -34,6 +36,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
   dataSaver,
   searchQuery: externalSearchQuery = '',
   listingsError = null,
+  isLoading = false,
   onRetryLoad,
   onSelectListing,
   onQuickSell,
@@ -91,7 +94,7 @@ export const FeedView: React.FC<FeedViewProps> = ({
   const handleShareWhatsApp = (e: React.MouseEvent, listing: Listing) => {
     e.stopPropagation();
     const origin = typeof window !== 'undefined' && window.location.origin ? window.location.origin : 'https://afrique-afrique.com';
-    const directAdUrl = `${origin}/?ad=${listing.id}#ad-${listing.id}`;
+    const directAdUrl = `${origin}/?annonce=${listing.id}`;
     const safePrice = Number(listing.price) || 0;
     const text = `🛍️ *${listing.title}*\n💰 Prix : *${safePrice.toLocaleString()} ${listing.currency || 'FCFA'}*\n📍 Lieu : ${listing.city || ''}\n👉 Voir l'annonce sur *Afrique Business* :\n${directAdUrl}`;
     window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
@@ -289,7 +292,9 @@ export const FeedView: React.FC<FeedViewProps> = ({
           </div>
         )}
 
-        {filteredListings.length === 0 ? (
+        {isLoading && listings.length === 0 ? (
+          <ListingSkeletons />
+        ) : filteredListings.length === 0 ? (
           /* Clean Empty State */
           <div className="py-16 text-center space-y-4">
             <div className="w-16 h-16 rounded-full bg-white border border-[#E5E8EF] flex items-center justify-center mx-auto text-[#C69A35] shadow-xs">
@@ -316,6 +321,15 @@ export const FeedView: React.FC<FeedViewProps> = ({
           </div>
         ) : (
           <>
+            <p className="text-xs font-semibold text-[#596273] mb-3" aria-live="polite">
+              <span className="text-[#172033] font-black tabular-nums">{filteredListings.length}</span>{' '}
+              {filteredListings.length > 1 ? 'annonces' : 'annonce'}
+              {selectedCategory === 'ALL' && !activeSearch
+                ? scopeAllAfrica
+                  ? ' dans toute l\'Afrique'
+                  : ` en ${countryConfig.name}`
+                : ' correspondant à votre recherche'}
+            </p>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
             {filteredListings.slice(0, visibleCount).map((listing) => {
               const { formatted, indicativeSecondary } = convertAndFormatPrice(
@@ -424,6 +438,9 @@ export const FeedView: React.FC<FeedViewProps> = ({
               );
             })}
           </div>
+
+          {/* Télécharger l'application (Android / iPhone / iPad) */}
+          <PWAInstallButton variant="section" className="mt-8" />
 
           {/* Load More Button */}
           {filteredListings.length > visibleCount && (

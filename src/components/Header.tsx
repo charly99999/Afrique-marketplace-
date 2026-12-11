@@ -5,7 +5,7 @@ import {
   Bell, Search, Settings, X, 
   LogIn, Trash2
 } from 'lucide-react';
-import officialLogoImg from '../assets/images/logo_afrique_business_1792378287169.jpg';
+import { officialLogoImg } from '../lib/logo';
 import { SafeAvatar } from './SafeImage';
 
 interface HeaderProps {

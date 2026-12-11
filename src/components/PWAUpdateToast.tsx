@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { usePWAUpdate, useOnlineStatus } from '../hooks/usePWAInstall';
 import { RefreshCw, WifiOff, Sparkles, CheckCircle, ShieldCheck, X } from 'lucide-react';
-import officialLogoImg from '../assets/images/logo_afrique_business_1792378287169.jpg';
+import { officialLogoImg } from '../lib/logo';
 
 export const PWAUpdateToast: React.FC = () => {
   const { hasUpdate, updateInfo, isUpdating, updateApp, dismissUpdate } = usePWAUpdate();

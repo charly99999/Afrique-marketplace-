@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Listing, CountryCode } from '../types';
 import { convertAndFormatPrice } from '../lib/currency';
-import { rpcGetContactPhone, submitReport, toggleFavorite, getFavoriteListingIds, downloadImageSafely } from '../lib/supabaseData';
+import { rpcGetContactPhone, submitReport, toggleFavorite, getFavoriteListingIds, downloadImageSafely, incrementListingViews } from '../lib/supabaseData';
 import { AFRICAN_COUNTRIES } from '../data/countries';
 import { getCategoryItem, CategoryGoldIcon } from '../data/categories';
 import { appConfirm, appToast } from '../lib/feedback';
@@ -10,7 +10,7 @@ import {
   X, ShieldCheck, Phone, MessageSquare, Share2,
   MapPin, Heart, Flag, Edit, CheckCircle, PauseCircle,
   PlayCircle, Trash2, Maximize2, Calendar, ExternalLink, Mail,
-  ChevronLeft, ChevronRight, Download
+  ChevronLeft, ChevronRight, Download, Eye, Link2
 } from 'lucide-react';
 
 interface ListingDetailModalProps {
@@ -43,6 +43,7 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
   const [sellerPhone, setSellerPhone] = useState<string | null>(null);
   const [loadingPhone, setLoadingPhone] = useState(false);
   const [isFav, setIsFav] = useState(false);
+  const [viewsCount, setViewsCount] = useState<number | undefined>(undefined);
   const [copySuccess, setCopySuccess] = useState(false);
 
   // Report modal state
@@ -55,6 +56,13 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
     if (!listing) return;
     setSelectedImageIdx(0);
     setSellerPhone(null);
+    setViewsCount(listing.viewsCount);
+
+    // Compteur de vues : incrément à l'ouverture (silencieux si la colonne
+    // Supabase n'existe pas encore, voir incrementListingViews).
+    incrementListingViews(listing.id).then((total) => {
+      if (typeof total === 'number') setViewsCount(total);
+    }).catch(() => {});
     setReportSubmitted(false);
 
     // Fetch contact phone via RPC get_contact_phone with robust error handling
@@ -151,7 +159,7 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
 
   // Generate accessible direct deep-link URL for this ad
   const origin = typeof window !== 'undefined' && window.location.origin ? window.location.origin : 'https://afrique-afrique.com';
-  const directAdUrl = `${origin}/?ad=${listing.id}#ad-${listing.id}`;
+  const directAdUrl = `${origin}/?annonce=${listing.id}`;
 
   const handleToggleFavorite = async () => {
     if (!currentUserId) {
@@ -195,6 +203,22 @@ export const ListingDetailModal: React.FC<ListingDetailModalProps> = ({
       });
     } else {
       appToast("Partage non supporté sur ce navigateur.", 'info');
+    }
+  };
+
+  const handleShareWhatsApp = () => {
+    const text = `🛍️ *${listing.title}*\n💰 Prix : *${safePrice.toLocaleString()} ${safeCurrency}*\n📍 Lieu : ${listing.city || ''}, ${countryConfig.name}\n👉 Voir l'annonce sur *Afrique Business* :\n${directAdUrl}`;
+    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+  };
+
+  const handleCopyLink = () => {
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(directAdUrl).then(() => {
+        setCopySuccess(true);
+        setTimeout(() => setCopySuccess(false), 2500);
+      }).catch(() => appToast('Copie automatique bloquée par le navigateur.', 'error'));
+    } else {
+      appToast('Copie non supportée sur ce navigateur.', 'info');
     }
   };
 
@@ -317,12 +341,19 @@ Est-elle toujours disponible ?`;
           {/* Scrollable Content */}
           <div className="flex-1 overflow-y-auto">
             {/* Photo Gallery */}
-            <div className="relative bg-black w-full aspect-4/3 sm:aspect-16/9 flex items-center justify-center overflow-hidden group">
+            <div className="relative bg-[#141418] w-full aspect-4/3 sm:aspect-16/9 flex items-center justify-center overflow-hidden group">
+              {/* Fond flouté de la même photo : fini les bandes noires sur les photos portrait */}
+              <img
+                src={images[selectedImageIdx]}
+                alt=""
+                aria-hidden="true"
+                className="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-70 pointer-events-none"
+              />
               <SafeImage
                 src={images[selectedImageIdx]}
                 alt={listing.title}
                 loading="eager"
-                className="w-full h-full object-contain cursor-zoom-in"
+                className="relative w-full h-full object-contain cursor-zoom-in drop-shadow-2xl"
                 onClick={() => setIsFullscreenPhoto(true)}
               />
 
@@ -444,6 +475,35 @@ Est-elle toujours disponible ?`;
                   )}
                 </div>
                 
+                {/* Vues de l'annonce */}
+                {typeof viewsCount === 'number' && (
+                  <p className="text-[11px] text-[#596273] mt-2 flex items-center gap-1.5 font-semibold">
+                    <Eye className="w-3.5 h-3.5 text-[#C69A35]" />
+                    <span className="tabular-nums">{viewsCount.toLocaleString('fr-FR')}</span>
+                    <span>{viewsCount > 1 ? 'vues' : 'vue'}</span>
+                  </p>
+                )}
+
+                {/* Partager l'annonce (lien direct) */}
+                <div className="flex flex-wrap gap-2 mt-3">
+                  <button
+                    type="button"
+                    onClick={handleShareWhatsApp}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors cursor-pointer shadow-xs min-h-[40px]"
+                  >
+                    <Share2 className="w-3.5 h-3.5" />
+                    Partager sur WhatsApp
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCopyLink}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-[#E5E8EF] hover:border-[#C69A35]/60 text-[#172033] text-xs font-bold transition-colors cursor-pointer shadow-xs min-h-[40px]"
+                  >
+                    <Link2 className="w-3.5 h-3.5 text-[#C69A35]" />
+                    Copier le lien
+                  </button>
+                </div>
+
                 {/* Edited at notice */}
                 {listing.edited_at && (
                   <p className="text-[11px] text-[#596273] mt-1 flex items-center gap-1">

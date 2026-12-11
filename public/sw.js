@@ -1,4 +1,4 @@
-const CACHE_NAME = 'afrique-business-shell-v3.1.0';
+const CACHE_NAME = 'afrique-business-shell-v3.2.0';
 const OFFLINE_URL = '/offline.html';
 
 const APP_SHELL_ASSETS = [
@@ -12,6 +12,7 @@ const APP_SHELL_ASSETS = [
   '/pwa-maskable-512x512.png',
   '/apple-touch-icon.png',
   '/icon.svg',
+  '/favicon-64.png',
 ];
 
 // Install: Pre-cache App Shell assets & offline page
@@ -74,7 +75,7 @@ self.addEventListener('fetch', (event) => {
         .then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200) {
             const copy = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+            caches.open(CACHE_NAME).then((cache) => cache.put('/index.html', copy));
           }
           return networkResponse;
         })

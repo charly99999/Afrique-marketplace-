@@ -621,7 +621,7 @@ async function resolveSupabaseUserByPhone(phoneInput: string): Promise<{
 }
 
 const SERVER_START_TIME = Date.now();
-const APP_VERSION = '3.1.0';
+const APP_VERSION = '3.2.0';
 const COMMIT_SHA = process.env.COMMIT_SHA || process.env.VERCEL_GIT_COMMIT_SHA || 'local';
 
 // Cloud Run / Vercel / Docker / Uptime healthcheck

@@ -5,68 +5,107 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
 }
 
-export function usePWAInstall() {
-  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+/**
+ * Capture globale de l'événement d'installation dès le chargement du module.
+ * `beforeinstallprompt` peut se déclencher avant le montage des composants
+ * React : sans cette capture, le bouton « Télécharger » raterait l'invite
+ * native Android/Chrome.
+ */
+let deferredPromptGlobal: BeforeInstallPromptEvent | null = null;
+const promptListeners = new Set<(p: BeforeInstallPromptEvent | null) => void>();
+
+function setDeferredPromptGlobal(p: BeforeInstallPromptEvent | null) {
+  deferredPromptGlobal = p;
+  promptListeners.forEach((fn) => fn(p));
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeinstallprompt', (e: Event) => {
+    e.preventDefault();
+    setDeferredPromptGlobal(e as BeforeInstallPromptEvent);
+  });
+  window.addEventListener('appinstalled', () => {
+    setDeferredPromptGlobal(null);
+  });
+}
+
+export interface PWAInstallState {
+  /** Invite native disponible (Android / Chrome / Edge). */
+  isInstallable: boolean;
+  /** App déjà installée / ouverte en mode standalone. */
+  isInstalled: boolean;
+  /** iPhone, iPad ou iPod (y compris iPadOS qui se déclare comme un Mac). */
+  isIOS: boolean;
+  isIPad: boolean;
+  isAndroid: boolean;
+  /** Safari (seul navigateur iOS pouvant installer sur l'écran d'accueil). */
+  isSafari: boolean;
+  install: () => Promise<boolean>;
+}
+
+export function usePWAInstall(): PWAInstallState {
+  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(
+    deferredPromptGlobal
+  );
   const [isInstalled, setIsInstalled] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
+  const [isIPad, setIsIPad] = useState(false);
+  const [isAndroid, setIsAndroid] = useState(false);
+  const [isSafari, setIsSafari] = useState(false);
 
   useEffect(() => {
-    // Detect standalone mode (already installed or running as PWA)
     const checkStandalone = () => {
-      const isStandalone =
+      const standalone =
         window.matchMedia('(display-mode: standalone)').matches ||
         (window.navigator as unknown as { standalone?: boolean }).standalone === true ||
         document.referrer.includes('android-app://');
-      setIsInstalled(isStandalone);
+      setIsInstalled(standalone);
     };
-
     checkStandalone();
 
-    // Listen to display-mode changes
     const mediaQuery = window.matchMedia('(display-mode: standalone)');
     const handleMediaChange = (e: MediaQueryListEvent) => {
       if (e.matches) setIsInstalled(true);
     };
-    if (mediaQuery.addEventListener) {
-      mediaQuery.addEventListener('change', handleMediaChange);
-    }
+    mediaQuery.addEventListener?.('change', handleMediaChange);
 
-    // Detect iOS Safari
-    const userAgent = window.navigator.userAgent.toLowerCase();
-    const isIOSDevice = /iphone|ipad|ipod/.test(userAgent) && !(window as any).MSStream;
-    setIsIOS(isIOSDevice);
+    const ua = window.navigator.userAgent;
+    const uaLower = ua.toLowerCase();
+    // iPadOS 13+ se déclare comme macOS : on le reconnaît à l'écran tactile.
+    const ipadOS =
+      /ipad/.test(uaLower) ||
+      (window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1);
+    const iosDevice = (/iphone|ipad|ipod/.test(uaLower) || ipadOS) && !(window as any).MSStream;
+    setIsIOS(iosDevice);
+    setIsIPad(ipadOS);
+    setIsAndroid(/android/.test(uaLower));
+    // Safari = moteur WebKit sans les marqueurs des autres navigateurs iOS/desktop.
+    setIsSafari(
+      /safari/.test(uaLower) && !/chrome|crios|fxios|edgios|android/.test(uaLower)
+    );
 
-    const handleBeforeInstallPrompt = (e: Event) => {
-      // Prevent browser default mini-infobar
-      e.preventDefault();
-      setDeferredPrompt(e as BeforeInstallPromptEvent);
-    };
+    const onPrompt = (p: BeforeInstallPromptEvent | null) => setDeferredPrompt(p);
+    promptListeners.add(onPrompt);
+    setDeferredPrompt(deferredPromptGlobal);
 
-    const handleAppInstalled = () => {
-      setIsInstalled(true);
-      setDeferredPrompt(null);
-      console.log('[Afrique Business PWA] Application successfully installed.');
-    };
-
-    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    const handleAppInstalled = () => setIsInstalled(true);
     window.addEventListener('appinstalled', handleAppInstalled);
 
     return () => {
-      if (mediaQuery.removeEventListener) {
-        mediaQuery.removeEventListener('change', handleMediaChange);
-      }
-      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+      mediaQuery.removeEventListener?.('change', handleMediaChange);
+      promptListeners.delete(onPrompt);
       window.removeEventListener('appinstalled', handleAppInstalled);
     };
   }, []);
 
-  const install = async () => {
-    if (!deferredPrompt) return false;
-    await deferredPrompt.prompt();
-    const { outcome } = await deferredPrompt.userChoice;
+  const install = async (): Promise<boolean> => {
+    const promptEvent = deferredPrompt || deferredPromptGlobal;
+    if (!promptEvent) return false;
+    await promptEvent.prompt();
+    const { outcome } = await promptEvent.userChoice;
     if (outcome === 'accepted') {
       setIsInstalled(true);
-      setDeferredPrompt(null);
+      setDeferredPromptGlobal(null);
       return true;
     }
     return false;
@@ -76,15 +115,18 @@ export function usePWAInstall() {
     isInstallable: !!deferredPrompt,
     isInstalled,
     isIOS,
+    isIPad,
+    isAndroid,
+    isSafari,
     install,
   };
 }
 
-import { 
-  onServiceWorkerUpdate, 
-  activateWaitingWorkerAndHardReload, 
-  checkForUpdates, 
-  UpdateInfo 
+import {
+  onServiceWorkerUpdate,
+  activateWaitingWorkerAndHardReload,
+  checkForUpdates,
+  UpdateInfo
 } from '../lib/registerServiceWorker';
 
 export function usePWAUpdate() {

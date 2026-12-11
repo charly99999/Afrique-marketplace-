@@ -69,6 +69,7 @@ export interface ListingData {
   contact_phone?: string | null;
   whatsapp_phone?: string | null;
   edited_at?: string | null;
+  views?: number | null;
   created_at: string;
   seller?: {
     id: string;
@@ -1397,5 +1398,28 @@ export async function testConnectionSpeed(): Promise<{
       status: 'faible',
       advice: 'Difficulté à joindre la base de données. Vérifiez votre couverture internet mobile (3G/4G/WiFi).',
     };
+  }
+}
+
+/**
+ * Incrémente le compteur de vues d'une annonce via la RPC
+ * `increment_listing_views` (voir supabase/migrations/20261211_listing_views.sql).
+ * Dégradation propre : si la colonne/RPC n'existe pas encore côté Supabase,
+ * l'appel échoue silencieusement et l'app continue de fonctionner.
+ * Une seule vue comptée par annonce et par session de navigation.
+ */
+const viewedListingIds = new Set<string>();
+
+export async function incrementListingViews(listingId: string): Promise<number | null> {
+  if (!listingId || viewedListingIds.has(listingId)) return null;
+  viewedListingIds.add(listingId);
+  try {
+    const { data, error } = await supabase.rpc('increment_listing_views', {
+      p_listing_id: listingId,
+    });
+    if (error) return null;
+    return typeof data === 'number' ? data : null;
+  } catch {
+    return null;
   }
 }

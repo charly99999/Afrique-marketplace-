@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { X, FileText, AlertTriangle, Scale, CheckCircle2 } from 'lucide-react';
-import officialLogoImg from '../assets/images/logo_afrique_business_1792378287169.jpg';
+import { officialLogoImg } from '../lib/logo';
 
 interface TermsModalProps {
   isOpen: boolean;
